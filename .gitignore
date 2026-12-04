@@ -1,0 +1,5 @@
+bin/
+.scratch/
+*.dat
+*.dat.*
+__db.*
