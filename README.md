@@ -1,3 +1,10 @@
+<p align="center">
+  <a href="https://github.com/asdrubalivan/fastcobol"><img src="docs/img/logo.svg" alt="FastCOBOL" width="420"></a>
+</p>
+<p align="center">
+  <em>FastAPI, pero en COBOL. Sí, en serio. Compila con GnuCOBOL.</em>
+</p>
+
 # FastCOBOL
 
 > FastAPI framework, high performance*, easy to learn**, fast to code***, ready for production since 1959.
