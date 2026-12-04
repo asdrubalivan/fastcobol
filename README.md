@@ -2,7 +2,7 @@
   <a href="https://github.com/asdrubalivan/fastcobol"><img src="docs/img/logo.svg" alt="FastCOBOL" width="420"></a>
 </p>
 <p align="center">
-  <em>FastAPI, pero en COBOL. Sí, en serio. Compila con GnuCOBOL.</em>
+  <em>FastAPI, but in COBOL. Yes, really. It compiles with GnuCOBOL.</em>
 </p>
 
 # FastCOBOL
@@ -11,13 +11,13 @@
 >
 > <sub>\* single-threaded &nbsp; \*\* if you were born before 1965 &nbsp; \*\*\* measured in punch cards per hour</sub>
 
-**FastCOBOL** es un port satírico —pero que **funciona de verdad**— de
-[FastAPI](https://fastapi.tiangolo.com) a COBOL idiomático (GnuCOBOL 3.2).
-Habla HTTP real llamando a `socket()`/`accept()` de libc, enruta con una
-tabla declarativa, valida JSON contra "modelos Pydantic", devuelve errores 422
-con la misma forma exacta que FastAPI, genera OpenAPI 3.1 (validado contra la
-salida real de FastAPI) y sirve Swagger UI y ReDoc. La base de datos es un
-archivo `ORGANIZATION IS INDEXED`, como Dios y IBM mandan.
+**FastCOBOL** is a satirical (but **actually working**) port of
+[FastAPI](https://fastapi.tiangolo.com) to idiomatic COBOL (GnuCOBOL 3.2).
+It speaks real HTTP by calling libc's `socket()`/`accept()`, routes requests
+through a declarative table, validates JSON against "Pydantic models", returns
+422 errors in exactly the same shape as FastAPI, generates OpenAPI 3.1
+(checked against the real FastAPI output) and serves Swagger UI and ReDoc. The
+database is an `ORGANIZATION IS INDEXED` file, as God and IBM intended.
 
 ```
 $ make run
@@ -28,7 +28,7 @@ INFO:     FastCOBOL running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 INFO:     127.0.0.1:0 - "GET /items/1 HTTP/1.1" 200 OK
 ```
 
-## Comparación lado a lado
+## Side by side
 
 <table>
 <tr><th>FastAPI (Python)</th><th>FastCOBOL</th></tr>
@@ -66,48 +66,48 @@ def read_item(item_id: int,
 ```
 
 </td></tr>
-<tr><td>9 líneas</td><td>~60 líneas. Mucho más <i>enterprise</i>.</td></tr>
+<tr><td>9 lines</td><td>~60 lines. Far more <i>enterprise</i>.</td></tr>
 </table>
 
-## Requisitos e instalación
+## Requirements and installation
 
 ```bash
-brew install gnucobol        # o: apt install gnucobol4 / gnucobol
+brew install gnucobol        # or: apt install gnucobol4 / gnucobol
 cd fastcobol
-make build                   # compila todo en un solo ejecutable
+make build                   # compiles everything into a single executable
 make run                     # http://localhost:8000/docs
-make test                    # 42 pruebas end-to-end con curl
+make test                    # 42 end-to-end tests with curl
 ```
 
-Variables de entorno: `FASTCOBOL_PORT` (por defecto 8000) y `FASTCOBOL_DB`
-(por defecto `items.dat`).
+Environment variables: `FASTCOBOL_PORT` (default 8000) and `FASTCOBOL_DB`
+(default `items.dat`).
 
-## La API de ejemplo (`app/`)
+## The example API (`app/`)
 
-El equivalente del tutorial de FastAPI: un inventario.
+The equivalent of the FastAPI tutorial: an inventory.
 
-| Método | Ruta | Handler | Notas |
+| Method | Path | Handler | Notes |
 |---|---|---|---|
 | GET | `/` | `READ-ROOT` | `{"message":"Hello World"}` |
 | GET | `/health` | `HEALTH-CHECK` | `"mainframe":"operational"` |
 | GET | `/items/` | `LIST-ITEMS` | `skip`, `limit` (int, defaults 0/10) |
-| GET | `/items/{item_id}` | `READ-ITEM` | `item_id: int`, `q` opcional, 404 |
-| POST | `/items/` | `CREATE-ITEM` | body `Item`, 201 |
-| PUT | `/items/{item_id}` | `UPDATE-ITEM` | body `Item`, 404 |
+| GET | `/items/{item_id}` | `READ-ITEM` | `item_id: int`, optional `q`, 404 |
+| POST | `/items/` | `CREATE-ITEM` | `Item` body, 201 |
+| PUT | `/items/{item_id}` | `UPDATE-ITEM` | `Item` body, 404 |
 | DELETE | `/items/{item_id}` | `DELETE-ITEM` | 204 |
-| GET | `/openapi.json`, `/docs`, `/redoc` | internos | autogenerados |
+| GET | `/openapi.json`, `/docs`, `/redoc` | internal | auto-generated |
 
 ```bash
-$ curl -s -X POST localhost:8000/items/ -d '{"name":"Disquete","price":"oops"}'
+$ curl -s -X POST localhost:8000/items/ -d '{"name":"Floppy disk","price":"oops"}'
 {"detail":[{"type":"float_parsing","loc":["body","price"],
   "msg":"Input should be a valid number, unable to parse string as a number",
   "input":"oops"}]}
 ```
 
-Idéntico a FastAPI, byte por byte (salvo los espacios). Pydantic, pero con
+Identical to FastAPI, byte for byte (whitespace aside). Pydantic, but with
 `PIC S9(13)V9(4)`.
 
-## Arquitectura: mapa de módulos FastAPI → FastCOBOL
+## Architecture: FastAPI → FastCOBOL module map
 
 | FastAPI / Starlette | FastCOBOL | PROGRAM-ID |
 |---|---|---|
@@ -119,39 +119,38 @@ Idéntico a FastAPI, byte por byte (salvo los espacios). Pydantic, pero con
 | Pydantic + `RequestValidationError` | `src/VALIDATE.cob` | `BODY-VALIDATE`, `VALIDATION-RESPONSE` |
 | `openapi/utils.py` | `src/OPENAPI.cob` | `OPENAPI-HANDLER` |
 | `openapi/docs.py` | `src/DOCS.cob` | `SWAGGER-UI-HANDLER`, `REDOC-HANDLER` |
-| `Request`, `Response`, kwargs inyectados | `copybooks/*.cpy` | — |
+| `Request`, `Response`, injected kwargs | `copybooks/*.cpy` | — |
 
-Los decoradores son filas en `ROUTE-TABLE`. La inyección de dependencias es
-`PROCEDURE DIVISION USING HTTP-REQUEST REQUEST-PARAMS HTTP-RESPONSE`. El
-dispatch es un `CALL` dinámico sobre el nombre guardado en `RT-HANDLER`.
+Decorators are rows in `ROUTE-TABLE`. Dependency injection is
+`PROCEDURE DIVISION USING HTTP-REQUEST REQUEST-PARAMS HTTP-RESPONSE`. Dispatch
+is a dynamic `CALL` on the name stored in `RT-HANDLER`.
 
-## Preguntas frecuentes
+## FAQ
 
-**¿Es async?** No. Tenemos ventanas batch.
+**Is it async?** No. We have batch windows.
 
-**¿Escala?** Verticalmente. Compra un mainframe más grande.
+**Does it scale?** Vertically. Buy a bigger mainframe.
 
-**¿Type hints?** Mejor: `PIC 9(9)`. El tipo *es* el tamaño en bytes.
+**Type hints?** Better: `PIC 9(9)`. The type *is* the size in bytes.
 
-**¿Por qué todo en mayúsculas?** Para que el código se oiga desde la sala de
-máquinas.
+**Why is everything in uppercase?** So the code can be heard from the machine
+room.
 
-**¿Soporta strings con espacios al final?** Se recortan. Así lo quiso
-`FUNCTION TRIM`.
+**Does it support strings with trailing spaces?** They get trimmed. That is
+how `FUNCTION TRIM` wanted it.
 
-## Cómo se hizo
+## How it was made
 
-El proyecto se orquestó desde un hilo de Claude Opus, que definió el contrato
-(copybooks + `SPEC.md`). Cinco agentes implementadores Claude Haiku lo
-implementaron en paralelo: servidor/parser, router, JSON/validación,
-OpenAPI/docs y la app de ejemplo. Cada uno probó contra stubs y después se
-integró y validó end-to-end. Algo así como un equipo de COBOL de 1985, pero sin
-el café de máquina.
+The project was orchestrated from a Claude Opus thread, which defined the
+contract (copybooks + `SPEC.md`). Five Claude Haiku implementer agents built it
+in parallel: server/parser, router, JSON/validation, OpenAPI/docs and the
+example app. Each one tested against stubs; then everything was integrated and
+validated end to end. Something like a 1985 COBOL team, minus the vending
+machine coffee. The logo was designed by a Claude Sonnet agent.
 
-## Limitaciones (features, en realidad)
+## Limitations (features, really)
 
-- Un request a la vez. `connection: close` siempre.
-- Cuerpos de hasta 8 KB, respuestas de hasta 60 KB, 32 rutas, 8 modelos.
-- JSON de entrada plano (los objetos anidados se aceptan pero se guardan sin
-  interpretar).
-- `\uXXXX` fuera de ASCII se convierte en `?`. EBCDIC no está soportado (todavía).
+- One request at a time. Always `connection: close`.
+- Request bodies up to 8 KB, responses up to 60 KB, 32 routes, 8 models.
+- Flat JSON input only (nested objects are accepted but stored uninterpreted).
+- Non-ASCII `\uXXXX` escapes become `?`. EBCDIC is not supported (yet).
