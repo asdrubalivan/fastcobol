@@ -77,6 +77,7 @@ cd fastcobol
 make build                   # compiles everything into a single executable
 make run                     # http://localhost:8000/docs
 make test                    # 42 end-to-end tests with curl
+./demo.sh                    # guided curl tour of a running server
 ```
 
 Environment variables: `FASTCOBOL_PORT` (default 8000) and `FASTCOBOL_DB`
